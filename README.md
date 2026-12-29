@@ -10,6 +10,10 @@
   <img src="assets/badges/license.svg" alt="MIT License" />
 </p>
 
+<p align="center">
+  <a href="https://naafiu28.github.io/Fluxora/"><strong>Live Demo (GitHub Pages) ↗</strong></a>
+</p>
+
 ---
 
 ## Overview
