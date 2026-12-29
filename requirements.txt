@@ -1,0 +1,3 @@
+# Runtime uses Python 3.10+ standard library only (http.server, sqlite3, hashlib, hmac, json).
+# Development & CI testing dependency:
+pytest>=8.0.0
