@@ -1,0 +1,172 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>NestLedger — Urban Building &amp; Apartment Management</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="brand-mark">NL</div>
+      <div>
+        <h1>NestLedger</h1>
+        <p>Residential OS</p>
+      </div>
+    </div>
+
+    <div class="role-box">
+      <label for="roleSelect">Active Role View</label>
+      <select id="roleSelect">
+        <option value="ADMIN">Building Admin</option>
+        <option value="COMMITTEE">Committee</option>
+        <option value="RESIDENT">Resident (A-101)</option>
+        <option value="GUARD">Gate Officer</option>
+        <option value="STAFF">Maintenance Staff</option>
+      </select>
+    </div>
+
+    <nav class="nav">
+      <button class="nav-btn active" data-tab="overview">Overview &amp; Units</button>
+      <button class="nav-btn" data-tab="billing">Billing &amp; Invoices</button>
+      <button class="nav-btn" data-tab="maintenance">Maintenance</button>
+      <button class="nav-btn" data-tab="gatehouse">Gatehouse &amp; Visitors</button>
+      <button class="nav-btn" data-tab="facilities">Facilities</button>
+      <button class="nav-btn" data-tab="notices">Notice Board</button>
+    </nav>
+
+    <div class="sidebar-foot">
+      Zero-Dependency Stack<br />
+      <span>Python stdlib • SQLite / MySQL 8</span>
+    </div>
+  </aside>
+
+  <main class="main">
+    <header class="topbar">
+      <div>
+        <h2 id="pageTitle">Building Overview</h2>
+        <p id="pageSub" class="muted">Live occupancy, collections, tickets, gatehouse &amp; shared spaces</p>
+      </div>
+      <div id="statusToast" class="toast" hidden></div>
+    </header>
+
+    <section id="tab-overview" class="tab active">
+      <div id="kpiGrid" class="kpi-grid"></div>
+      <div class="panel">
+        <div class="panel-head">
+          <h3>Tower Occupancy Grid</h3>
+          <span class="muted">4 Floors • 8 Apartments</span>
+        </div>
+        <div id="unitGrid" class="unit-grid"></div>
+      </div>
+    </section>
+
+    <section id="tab-billing" class="tab">
+      <div class="panel">
+        <div class="panel-head"><h3>Invoices &amp; Collections</h3></div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>ID</th><th>Unit</th><th>Month</th><th>Category</th><th>Amount</th><th>Due Date</th><th>Status</th><th>Action</th></tr></thead>
+            <tbody id="invoiceRows"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <section id="tab-maintenance" class="tab">
+      <div class="split">
+        <div class="panel">
+          <h3>File Maintenance Ticket</h3>
+          <form id="ticketForm" class="form">
+            <label>Unit <input name="unit_code" value="A-101" required /></label>
+            <label>Category
+              <select name="category">
+                <option>PLUMBING</option><option>ELECTRICAL</option><option>LIFT</option>
+                <option>SECURITY</option><option>CLEANING</option><option>OTHER</option>
+              </select>
+            </label>
+            <label>Priority
+              <select name="priority"><option>LOW</option><option selected>MEDIUM</option><option>HIGH</option><option>URGENT</option></select>
+            </label>
+            <label>Title <input name="title" placeholder="Describe the issue" required /></label>
+            <label>Details <textarea name="description" rows="2"></textarea></label>
+            <button type="submit" class="btn-primary">Submit Ticket</button>
+          </form>
+        </div>
+        <div class="panel">
+          <h3>Active Tickets</h3>
+          <div id="ticketList" class="card-list"></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="tab-gatehouse" class="tab">
+      <div class="split">
+        <div class="panel">
+          <h3>Issue Visitor Pass</h3>
+          <form id="visitorForm" class="form">
+            <label>Unit <input name="unit_code" value="A-101" required /></label>
+            <label>Visitor Name <input name="visitor_name" placeholder="Full name" required /></label>
+            <label>Purpose <input name="purpose" value="Guest Visit" required /></label>
+            <label>Expected Date <input name="expected_date" type="date" value="2026-12-30" required /></label>
+            <button type="submit" class="btn-primary">Generate Pass</button>
+          </form>
+        </div>
+        <div class="panel">
+          <h3>Gatehouse Log</h3>
+          <div id="visitorList" class="card-list"></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="tab-facilities" class="tab">
+      <div class="split">
+        <div class="panel">
+          <h3>Reserve Shared Facility</h3>
+          <form id="bookingForm" class="form">
+            <label>Facility
+              <select name="facility_name">
+                <option>ROOFTOP_HALL</option><option>GYM</option><option>BBQ_DECK</option><option>CONFERENCE_ROOM</option>
+              </select>
+            </label>
+            <label>Unit <input name="unit_code" value="A-101" required /></label>
+            <label>Date <input name="booked_date" type="date" value="2027-01-05" required /></label>
+            <label>Time Slot
+              <select name="time_slot"><option>MORNING</option><option>AFTERNOON</option><option selected>EVENING</option></select>
+            </label>
+            <button type="submit" class="btn-primary">Confirm Booking</button>
+          </form>
+        </div>
+        <div class="panel">
+          <h3>Confirmed Reservations</h3>
+          <div id="bookingList" class="card-list"></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="tab-notices" class="tab">
+      <div class="split">
+        <div class="panel">
+          <h3>Publish Notice</h3>
+          <form id="noticeForm" class="form">
+            <label>Title <input name="title" placeholder="Notice headline" required /></label>
+            <label>Audience
+              <select name="audience"><option>ALL</option><option>RESIDENTS</option><option>STAFF</option><option>COMMITTEE</option></select>
+            </label>
+            <label>Message <textarea name="body" rows="3" required></textarea></label>
+            <label class="inline"><input type="checkbox" name="pinned" /> Pin to top</label>
+            <button type="submit" class="btn-primary">Publish</button>
+          </form>
+        </div>
+        <div class="panel">
+          <h3>Announcements</h3>
+          <div id="noticeList" class="card-list"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script src="app.js"></script>
+</body>
+</html>
