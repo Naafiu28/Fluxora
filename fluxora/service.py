@@ -1,4 +1,4 @@
-"""Business logic layer for NestLedger urban residential management."""
+"""Business logic layer for Fluxora urban residential management."""
 
 from __future__ import annotations
 
@@ -8,8 +8,8 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
-from nestledger.db import DEFAULT_DB, connect
-from nestledger.security import verify_password
+from fluxora.db import DEFAULT_DB, connect
+from fluxora.security import verify_password
 
 
 class ServiceError(Exception):

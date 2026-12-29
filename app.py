@@ -1,4 +1,4 @@
-"""Zero-dependency HTTP REST API & static SPA server for NestLedger."""
+"""Zero-dependency HTTP REST API & static SPA server for Fluxora."""
 
 from __future__ import annotations
 
@@ -11,9 +11,9 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from typing import Any
 
-from nestledger.db import DEFAULT_DB, init_and_seed
-from nestledger.security import create_token, verify_token
-from nestledger.service import BuildingService, ServiceError
+from fluxora.db import DEFAULT_DB, init_and_seed
+from fluxora.security import create_token, verify_token
+from fluxora.service import BuildingService, ServiceError
 
 WEB_DIR = Path(__file__).resolve().parent / "web"
 
@@ -26,9 +26,9 @@ def create_server(
 ) -> ThreadingHTTPServer:
     init_and_seed(db_path)
     service = BuildingService(db_path)
-    secret = secret_key or os.getenv("NESTLEDGER_SECRET_KEY", "dev-local-nestledger-secret-change-in-prod")
+    secret = secret_key or os.getenv("FLUXORA_SECRET_KEY", "dev-local-fluxora-secret-change-in-prod")
 
-    class NestLedgerHandler(BaseHTTPRequestHandler):
+    class FluxoraHandler(BaseHTTPRequestHandler):
         def log_message(self, format: str, *args: Any) -> None:
             return  # Keep console/test logs clean
 
@@ -168,19 +168,19 @@ def create_server(
             except json.JSONDecodeError:
                 self._send_json(HTTPStatus.BAD_REQUEST, {"error": "Malformed JSON payload."})
 
-    return ThreadingHTTPServer((host, port), NestLedgerHandler)
+    return ThreadingHTTPServer((host, port), FluxoraHandler)
 
 
 def main() -> None:
-    host = os.getenv("NESTLEDGER_HOST", "127.0.0.1")
-    port = int(os.getenv("NESTLEDGER_PORT", "8080"))
-    db_path = os.getenv("NESTLEDGER_DB_PATH", str(DEFAULT_DB))
+    host = os.getenv("FLUXORA_HOST", "127.0.0.1")
+    port = int(os.getenv("FLUXORA_PORT", "8080"))
+    db_path = os.getenv("FLUXORA_DB_PATH", str(DEFAULT_DB))
     server = create_server(host, port, db_path)
-    print(f"NestLedger running at http://{host}:{port}  (DB: {db_path})")
+    print(f"Fluxora running at http://{host}:{port}  (DB: {db_path})")
     try:
         server.serve_forever()
     except KeyboardInterrupt:
-        print("\nShutting down NestLedger.")
+        print("\nShutting down Fluxora.")
     finally:
         server.server_close()
 

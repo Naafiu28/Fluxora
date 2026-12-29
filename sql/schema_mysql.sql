@@ -1,13 +1,13 @@
 -- =====================================================================
--- NestLedger — Urban Residential & Apartment Management (MySQL 8.0)
+-- Fluxora — Urban Residential & Apartment Management (MySQL 8.0)
 -- Companion InnoDB schema for MySQL Workbench / XAMPP / cloud deployments
 -- =====================================================================
 
-CREATE DATABASE IF NOT EXISTS nestledger
+CREATE DATABASE IF NOT EXISTS fluxora
     CHARACTER SET utf8mb4
     COLLATE utf8mb4_unicode_ci;
 
-USE nestledger;
+USE fluxora;
 
 CREATE TABLE IF NOT EXISTS users (
     user_id       INT AUTO_INCREMENT PRIMARY KEY,

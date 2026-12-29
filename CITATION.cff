@@ -1,12 +1,12 @@
 cff-version: 1.2.0
-message: "If you reference NestLedger, please cite it as below."
-title: "NestLedger — Urban Building & Apartment Management"
+message: "If you reference Fluxora, please cite it as below."
+title: "Fluxora — Urban Building & Apartment Management"
 version: 1.0.0
 date-released: 2026-12-29
 authors:
   - alias: Naafiu28
 license: MIT
-repository-code: "https://github.com/Naafiu28/NestLedger-Building-Management"
+repository-code: "https://github.com/Naafiu28/Fluxora"
 keywords:
   - apartment-management
   - building-management

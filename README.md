@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="assets/images/hero-banner.png" alt="NestLedger — Urban Building & Apartment Management" width="100%" />
+  <img src="assets/images/hero-banner.png" alt="Fluxora — Urban Building & Apartment Management" width="100%" />
 </p>
 
 <p align="center">
@@ -14,9 +14,9 @@
 
 ## Overview
 
-**NestLedger** is a **lightweight, zero-dependency** urban residential building and apartment management web application — bringing together occupancy tracking, monthly service-charge billing, maintenance triage, gatehouse visitor passes, shared facility bookings, and building notices.
+**Fluxora** is a **lightweight, zero-dependency** urban residential building and apartment management web application — bringing together occupancy tracking, monthly service-charge billing, maintenance triage, gatehouse visitor passes, shared facility bookings, and building notices.
 
-> **Different Architectural Approach:** Inspired by the residential building-management problem domain of [MdAhbab/Fluxora](https://github.com/MdAhbab/Fluxora) (which uses Django + DRF + React + TypeScript + Vite + Celery + Redis), **NestLedger** is built completely from scratch with a radically simpler single-process stack:
+> **Different Architectural Approach:** Inspired by the residential building-management problem domain of [MdAhbab/Fluxora](https://github.com/MdAhbab/Fluxora) (which uses Django + DRF + React + TypeScript + Vite + Celery + Redis), this **Fluxora** edition is built completely from scratch with a radically simpler single-process stack:
 > - **Backend:** Python 3 stdlib `ThreadingHTTPServer` JSON REST API (no Django/Flask required)
 > - **Frontend:** Clean Vanilla HTML/CSS/JS SPA (no Node/npm/build step required)
 > - **Database:** Normalized **SQLite 3** runtime + companion **MySQL 8.0 InnoDB** schema (`sql/schema_mysql.sql`)
@@ -27,7 +27,7 @@
 ## Architecture
 
 <p align="center">
-  <img src="assets/images/architecture.png" alt="NestLedger Architecture" width="100%" />
+  <img src="assets/images/architecture.png" alt="Fluxora Architecture" width="100%" />
 </p>
 
 ---
@@ -35,8 +35,8 @@
 ## Quick Start
 
 ```bash
-git clone https://github.com/Naafiu28/NestLedger-Building-Management.git
-cd NestLedger-Building-Management
+git clone https://github.com/Naafiu28/Fluxora.git
+cd Fluxora
 
 python app.py
 ```

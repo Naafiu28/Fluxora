@@ -1,4 +1,4 @@
-"""Automated pytest suite for NestLedger database, auth, services, and live HTTP REST API."""
+"""Automated pytest suite for Fluxora database, auth, services, and live HTTP REST API."""
 
 from __future__ import annotations
 
@@ -10,21 +10,21 @@ from pathlib import Path
 import pytest
 
 from app import create_server
-from nestledger.db import init_and_seed
-from nestledger.security import create_token, hash_password, verify_password, verify_token
-from nestledger.service import BuildingService, ServiceError
+from fluxora.db import init_and_seed
+from fluxora.security import create_token, hash_password, verify_password, verify_token
+from fluxora.service import BuildingService, ServiceError
 
 
 @pytest.fixture()
 def svc(tmp_path: Path) -> BuildingService:
-    db_file = tmp_path / "test_nestledger.db"
+    db_file = tmp_path / "test_fluxora.db"
     init_and_seed(db_file)
     return BuildingService(db_file)
 
 
 @pytest.fixture()
 def live_api(tmp_path: Path):
-    db_file = tmp_path / "api_nestledger.db"
+    db_file = tmp_path / "api_fluxora.db"
     server = create_server("127.0.0.1", 0, db_file, secret_key="unit-test-secret")
     port = server.server_address[1]
     thread = threading.Thread(target=server.serve_forever, daemon=True)

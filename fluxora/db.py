@@ -5,10 +5,10 @@ from __future__ import annotations
 import sqlite3
 from pathlib import Path
 
-from nestledger.security import hash_password
+from fluxora.security import hash_password
 
 ROOT_DIR = Path(__file__).resolve().parent.parent
-DEFAULT_DB = ROOT_DIR / "nestledger.db"
+DEFAULT_DB = ROOT_DIR / "fluxora.db"
 SCHEMA_PATH = ROOT_DIR / "sql" / "schema_sqlite.sql"
 
 
@@ -26,11 +26,11 @@ def init_and_seed(db_path: Path | str = DEFAULT_DB) -> None:
 
         # Seed demo users across all 5 building roles
         demo_users = [
-            ("admin",     "Tariq Mahmud",   "admin@nestledger.local",     "ADMIN",     None,   "admin123"),
-            ("committee", "Farhana Rahman", "committee@nestledger.local", "COMMITTEE", "A-401", "comm123"),
-            ("resident",  "Aisha Karim",    "aisha@nestledger.local",     "RESIDENT",  "A-101", "res1234"),
-            ("guard",     "Kamal Hossain",  "guard@nestledger.local",     "GUARD",     None,   "guard123"),
-            ("staff",     "Sajid Mia",      "staff@nestledger.local",     "STAFF",     None,   "staff123"),
+            ("admin",     "Tariq Mahmud",   "admin@fluxora.local",     "ADMIN",     None,   "admin123"),
+            ("committee", "Farhana Rahman", "committee@fluxora.local", "COMMITTEE", "A-401", "comm123"),
+            ("resident",  "Aisha Karim",    "aisha@fluxora.local",     "RESIDENT",  "A-101", "res1234"),
+            ("guard",     "Kamal Hossain",  "guard@fluxora.local",     "GUARD",     None,   "guard123"),
+            ("staff",     "Sajid Mia",      "staff@fluxora.local",     "STAFF",     None,   "staff123"),
         ]
         for uname, fname, email, role, unit, pw in demo_users:
             conn.execute(

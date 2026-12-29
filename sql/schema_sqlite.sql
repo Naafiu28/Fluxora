@@ -1,5 +1,5 @@
 -- =====================================================================
--- NestLedger — Urban Residential & Apartment Management (SQLite 3)
+-- Fluxora — Urban Residential & Apartment Management (SQLite 3)
 -- Lightweight single-building & multi-role normalized relational schema
 -- =====================================================================
 
