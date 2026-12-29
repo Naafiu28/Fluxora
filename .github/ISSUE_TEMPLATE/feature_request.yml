@@ -1,0 +1,10 @@
+name: Feature Request
+description: Suggest an improvement for Fluxora
+labels: [ enhancement ]
+body:
+  - type: textarea
+    id: summary
+    attributes:
+      label: Feature idea
+    validations:
+      required: true
