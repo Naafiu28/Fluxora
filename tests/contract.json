@@ -1,0 +1,56 @@
+[
+  { "say": "nothing is readable without signing in", "as": null, "do": "GET /api/units", "want": 401 },
+  { "say": "nothing is changeable without signing in", "as": null, "do": "POST /api/invoices/1/pay", "want": 401 },
+  { "say": "a made-up token is refused", "as": "forged", "do": "GET /api/me", "want": 401 },
+  { "say": "unknown address", "as": "admin", "do": "GET /api/nope", "want": 404 },
+  { "say": "wrong method", "as": "admin", "do": "DELETE /api/units", "want": 405 },
+
+  { "say": "admin sees every flat and fee", "as": "admin", "do": "GET /api/units", "want": 200, "count": 8, "all": { "monthly_fee": "number" } },
+  { "say": "a resident does not see a neighbour's name", "as": "resident", "do": "GET /api/units", "want": 200, "find": { "unit_code": "A-201" }, "has": { "resident_name": "", "monthly_fee": null } },
+  { "say": "the guard needs names but not fees", "as": "guard", "do": "GET /api/units", "want": 200, "find": { "unit_code": "A-201" }, "has": { "resident_name": "Nadia Chowdhury", "monthly_fee": null } },
+
+  { "say": "a resident sees only their own bills", "as": "resident", "do": "GET /api/invoices", "want": 200, "count": 2, "every": { "unit_code": "A-101" } },
+  { "say": "the guard sees no bills", "as": "guard", "do": "GET /api/invoices", "want": 200, "count": 0 },
+  { "say": "past-due bills show as overdue", "as": "admin", "do": "GET /api/invoices", "want": 200, "find": { "unit_code": "A-301" }, "has": { "status": "OVERDUE" } },
+  { "say": "a resident cannot pay a neighbour's bill", "as": "resident", "do": "POST /api/invoices/3/pay", "want": 404 },
+  { "say": "the guard cannot settle bills", "as": "guard", "do": "POST /api/invoices/3/pay", "want": 403 },
+  { "say": "a resident pays their own bill", "as": "resident", "do": "POST /api/invoices/1/pay", "want": 200, "has": { "status": "PAID" } },
+  { "say": "but not twice", "as": "resident", "do": "POST /api/invoices/1/pay", "want": 409 },
+  { "say": "a bill that does not exist", "as": "admin", "do": "POST /api/invoices/999/pay", "want": 404 },
+
+  { "say": "a repair needs a title", "as": "resident", "do": "POST /api/tickets", "body": { "title": "  " }, "want": 400 },
+  { "say": "a title must be text", "as": "resident", "do": "POST /api/tickets", "body": { "title": 5 }, "want": 400 },
+  { "say": "the type must be known", "as": "resident", "do": "POST /api/tickets", "body": { "title": "Tap", "category": "MAGIC" }, "want": 400 },
+  { "say": "a resident reports for their own flat, whatever they send", "as": "resident", "do": "POST /api/tickets", "body": { "title": "Tap drips", "category": "plumbing", "unit_code": "A-402" }, "want": 201, "has": { "unit_code": "A-101", "category": "PLUMBING", "priority": "MEDIUM", "status": "OPEN", "ticket_id": 5 } },
+  { "say": "a resident cannot close repairs", "as": "resident", "do": "POST /api/tickets/5/status", "body": { "status": "CLOSED" }, "want": 403 },
+  { "say": "staff can, and are recorded", "as": "staff", "do": "POST /api/tickets/5/status", "body": { "status": "RESOLVED" }, "want": 200, "has": { "status": "RESOLVED", "assigned_to": "Sajid Mia" } },
+  { "say": "the committee closes it", "as": "committee", "do": "POST /api/tickets/5/status", "body": { "status": "CLOSED" }, "want": 200 },
+  { "say": "closed stays closed", "as": "staff", "do": "POST /api/tickets/5/status", "body": { "status": "OPEN" }, "want": 409 },
+  { "say": "no flat, no ticket", "as": "admin", "do": "POST /api/tickets", "body": { "title": "x", "unit_code": "Z-9" }, "want": 400 },
+
+  { "say": "a visit date must be a date", "as": "resident", "do": "POST /api/visitors", "body": { "visitor_name": "Rafi", "purpose": "Lunch", "expected_date": "banana" }, "want": 400 },
+  { "say": "and not in the past", "as": "resident", "do": "POST /api/visitors", "body": { "visitor_name": "Rafi", "purpose": "Lunch", "expected_date": "@-1" }, "want": 400 },
+  { "say": "a resident invites someone for today", "as": "resident", "do": "POST /api/visitors", "body": { "visitor_name": "Rafi", "purpose": "Lunch", "expected_date": "@0" }, "want": 201, "has": { "pass_id": 4, "unit_code": "A-101", "status": "EXPECTED" }, "match": { "pass_code": "^FX-[0-9A-F]{6}$" } },
+  { "say": "residents do not run the gate", "as": "resident", "do": "POST /api/visitors/4/checkin", "want": 403 },
+  { "say": "the guard lets them in", "as": "guard", "do": "POST /api/visitors/4/checkin", "want": 200, "has": { "status": "CHECKED_IN" } },
+  { "say": "once", "as": "guard", "do": "POST /api/visitors/4/checkin", "want": 409 },
+  { "say": "and out", "as": "guard", "do": "POST /api/visitors/4/checkout", "want": 200, "has": { "status": "CHECKED_OUT" } },
+  { "say": "a pass for tomorrow does not work today", "as": "guard", "do": "POST /api/visitors/3/checkin", "want": 409 },
+  { "say": "a resident cancels their own visitor", "as": "resident", "do": "POST /api/visitors/1/cancel", "want": 200, "has": { "status": "CANCELLED" } },
+  { "say": "but not a neighbour's", "as": "resident", "do": "POST /api/visitors/3/cancel", "want": 404 },
+  { "say": "the guard cannot invite", "as": "guard", "do": "POST /api/visitors", "body": { "visitor_name": "X", "purpose": "Y", "expected_date": "@0" }, "want": 403 },
+
+  { "say": "a taken room cannot be booked again", "as": "resident", "do": "POST /api/bookings", "body": { "facility_name": "ROOFTOP_HALL", "booked_date": "@3", "time_slot": "EVENING" }, "want": 409 },
+  { "say": "residents see it is taken, not by whom", "as": "resident", "do": "GET /api/bookings", "want": 200, "find": { "facility_name": "ROOFTOP_HALL" }, "has": { "unit_code": null } },
+  { "say": "a resident cannot cancel someone else's booking", "as": "resident", "do": "POST /api/bookings/1/cancel", "want": 404 },
+  { "say": "the committee can", "as": "committee", "do": "POST /api/bookings/1/cancel", "want": 200, "has": { "status": "CANCELLED" } },
+  { "say": "then the slot is free again", "as": "resident", "do": "POST /api/bookings", "body": { "facility_name": "ROOFTOP_HALL", "booked_date": "@3", "time_slot": "EVENING" }, "want": 201, "has": { "unit_code": "A-101" } },
+  { "say": "no booking a year ahead", "as": "resident", "do": "POST /api/bookings", "body": { "facility_name": "GYM", "booked_date": "@365", "time_slot": "EVENING" }, "want": 400 },
+
+  { "say": "residents do not see staff notices", "as": "resident", "do": "GET /api/notices", "want": 200, "count": 2 },
+  { "say": "the guard does", "as": "guard", "do": "GET /api/notices", "want": 200, "count": 2, "find": { "audience": "STAFF" } },
+  { "say": "residents cannot publish", "as": "resident", "do": "POST /api/notices", "body": { "title": "Hi", "body": "There" }, "want": 403 },
+  { "say": "the author is the person signed in", "as": "admin", "do": "POST /api/notices", "body": { "title": "Fire drill", "body": "Saturday at 10 am", "pinned": true, "author_name": "Somebody Else" }, "want": 201, "has": { "author_name": "Tariq Mahmud", "pinned": 1 } },
+
+  { "say": "the overview adds up", "as": "admin", "do": "GET /api/summary", "want": 200, "has": { "total_units": 8, "occupied_units": 6, "occupancy_pct": 75, "collected_revenue": 16320, "pending_dues": 9250, "overdue_invoices": 2, "open_tickets": 3, "active_bookings": 3 } }
+]

@@ -1,0 +1,51 @@
+{
+  "building": { "name": "Shapla Tower", "address": "Road 7, Dhanmondi, Dhaka" },
+  "users": [
+    { "username": "admin", "password": "admin123", "full_name": "Tariq Mahmud", "role": "ADMIN", "unit_code": null },
+    { "username": "committee", "password": "comm123", "full_name": "Farhana Rahman", "role": "COMMITTEE", "unit_code": "A-401" },
+    { "username": "resident", "password": "res1234", "full_name": "Aisha Karim", "role": "RESIDENT", "unit_code": "A-101" },
+    { "username": "guard", "password": "guard123", "full_name": "Kamal Hossain", "role": "GUARD", "unit_code": null },
+    { "username": "staff", "password": "staff123", "full_name": "Sajid Mia", "role": "STAFF", "unit_code": null }
+  ],
+  "units": [
+    { "unit_code": "A-101", "floor_no": 1, "area_sqft": 1450, "monthly_fee": 4500, "occupancy": "OCCUPIED", "resident_name": "Aisha Karim", "parking_slot": "P-01" },
+    { "unit_code": "A-102", "floor_no": 1, "area_sqft": 1380, "monthly_fee": 4200, "occupancy": "OCCUPIED", "resident_name": "Rafiqul Islam", "parking_slot": "P-02" },
+    { "unit_code": "A-201", "floor_no": 2, "area_sqft": 1450, "monthly_fee": 4500, "occupancy": "OCCUPIED", "resident_name": "Nadia Chowdhury", "parking_slot": "P-03" },
+    { "unit_code": "A-202", "floor_no": 2, "area_sqft": 1380, "monthly_fee": 4200, "occupancy": "VACANT", "resident_name": "", "parking_slot": "P-04" },
+    { "unit_code": "A-301", "floor_no": 3, "area_sqft": 1520, "monthly_fee": 4800, "occupancy": "OCCUPIED", "resident_name": "Tanvir Ahmed", "parking_slot": "P-05" },
+    { "unit_code": "A-302", "floor_no": 3, "area_sqft": 1520, "monthly_fee": 4800, "occupancy": "MAINTENANCE", "resident_name": "Rezaul Haque", "parking_slot": "P-06" },
+    { "unit_code": "A-401", "floor_no": 4, "area_sqft": 1850, "monthly_fee": 6000, "occupancy": "OCCUPIED", "resident_name": "Farhana Rahman", "parking_slot": "P-07" },
+    { "unit_code": "A-402", "floor_no": 4, "area_sqft": 1850, "monthly_fee": 6000, "occupancy": "OCCUPIED", "resident_name": "Imran Siddiqui", "parking_slot": "P-08" }
+  ],
+  "invoices": [
+    { "unit_code": "A-101", "category": "SERVICE_CHARGE", "amount": 4500, "due_in": 9, "paid_ago": null },
+    { "unit_code": "A-101", "category": "UTILITY", "amount": 1320, "due_in": -12, "paid_ago": 14 },
+    { "unit_code": "A-102", "category": "SERVICE_CHARGE", "amount": 4200, "due_in": 9, "paid_ago": null },
+    { "unit_code": "A-201", "category": "SERVICE_CHARGE", "amount": 4500, "due_in": 9, "paid_ago": 1 },
+    { "unit_code": "A-301", "category": "UTILITY", "amount": 1650, "due_in": -6, "paid_ago": null },
+    { "unit_code": "A-302", "category": "MAINTENANCE", "amount": 2400, "due_in": 4, "paid_ago": null },
+    { "unit_code": "A-401", "category": "SERVICE_CHARGE", "amount": 6000, "due_in": 9, "paid_ago": 2 },
+    { "unit_code": "A-402", "category": "PARKING", "amount": 1000, "due_in": -3, "paid_ago": null }
+  ],
+  "tickets": [
+    { "unit_code": "A-302", "category": "PLUMBING", "priority": "URGENT", "title": "Kitchen sink pipe is leaking", "description": "Water drips under the main cabinet when the tap runs.", "status": "IN_PROGRESS", "assigned_to": "Sajid Mia", "created_by": "admin", "days_ago": 2 },
+    { "unit_code": "A-101", "category": "ELECTRICAL", "priority": "HIGH", "title": "Hallway light flickers", "description": "Started after the last power cut.", "status": "OPEN", "assigned_to": "", "created_by": "resident", "days_ago": 1 },
+    { "unit_code": "A-401", "category": "LIFT", "priority": "MEDIUM", "title": "Lift door closes slowly on 4", "description": "Waits about three seconds longer than the other floors.", "status": "OPEN", "assigned_to": "Sajid Mia", "created_by": "committee", "days_ago": 4 },
+    { "unit_code": "A-201", "category": "CLEANING", "priority": "LOW", "title": "Balcony drain blocked with leaves", "description": "", "status": "RESOLVED", "assigned_to": "Sajid Mia", "created_by": "admin", "days_ago": 9 }
+  ],
+  "visitors": [
+    { "unit_code": "A-101", "visitor_name": "Mehedi Hasan", "purpose": "Family visit", "in_days": 0, "status": "EXPECTED" },
+    { "unit_code": "A-201", "visitor_name": "Parcel courier", "purpose": "Delivery", "in_days": 0, "status": "CHECKED_IN" },
+    { "unit_code": "A-401", "visitor_name": "Dr. Samira Roy", "purpose": "Home visit", "in_days": 1, "status": "EXPECTED" }
+  ],
+  "bookings": [
+    { "facility_name": "ROOFTOP_HALL", "unit_code": "A-401", "in_days": 3, "time_slot": "EVENING" },
+    { "facility_name": "GYM", "unit_code": "A-101", "in_days": 1, "time_slot": "MORNING" },
+    { "facility_name": "BBQ_DECK", "unit_code": "A-301", "in_days": 5, "time_slot": "EVENING" }
+  ],
+  "notices": [
+    { "title": "Lift service on Saturday", "body": "Both lifts stop from 10 am to 1 pm for the yearly safety inspection. Please plan around it.", "audience": "ALL", "pinned": true, "author_name": "Tariq Mahmud", "days_ago": 1 },
+    { "title": "Water tank cleaning", "body": "The rooftop tank is cleaned on Friday morning. Store water for about two hours.", "audience": "RESIDENTS", "pinned": false, "author_name": "Farhana Rahman", "days_ago": 3 },
+    { "title": "Night gate closes at 11:30 pm", "body": "After that, open only for residents and expected visitors.", "audience": "STAFF", "pinned": false, "author_name": "Tariq Mahmud", "days_ago": 6 }
+  ]
+}

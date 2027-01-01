@@ -1,18 +1,53 @@
-name: Python CI (pytest)
-
+name: CI
 on:
   push:
-    branches: [ main ]
+    branches: [main]
   pull_request:
-    branches: [ main ]
-
+permissions:
+  contents: read
 jobs:
   test:
     runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python: ["3.10", "3.13"]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
-          python-version: '3.12'
-      - run: python -m pip install --upgrade pip pytest
-      - run: python -m pytest tests -v
+          python-version: ${{ matrix.python }}
+      - run: python -m pip install pytest
+      - name: Server
+        run: python -W error::ResourceWarning -m pytest -q
+      - name: Browser demo obeys the same contract
+        run: node --test tests/*.test.mjs
+  mysql:
+    runs-on: ubuntu-latest
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: ci
+        ports: ["3306:3306"]
+        options: --health-cmd "mysqladmin ping -pci" --health-interval 5s --health-retries 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: The MySQL schema loads, and a cancelled slot can be booked again
+        run: |
+          db() { mysql -h 127.0.0.1 -uroot -pci "$@"; }
+          db < sql/schema_mysql.sql
+          db fluxora -e "INSERT INTO units (unit_code, floor_no, area_sqft, monthly_fee, occupancy) VALUES ('A-101', 1, 1000, 10, 'OCCUPIED');"
+          book="INSERT INTO facility_bookings (facility_name, unit_code, booked_date, time_slot) VALUES ('GYM', 'A-101', '2027-02-01', 'EVENING');"
+          db fluxora -e "$book"
+          if db fluxora -e "$book"; then echo "a double booking got through"; exit 1; fi
+          db fluxora -e "UPDATE facility_bookings SET status = 'CANCELLED'; $book"
+  docker:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: The image builds and answers
+        run: |
+          docker build -t fluxora .
+          docker run -d --name fluxora -p 8080:8080 fluxora
+          for i in $(seq 20); do curl -fs localhost:8080/api/health && exit 0; sleep 1; done
+          docker logs fluxora; exit 1
