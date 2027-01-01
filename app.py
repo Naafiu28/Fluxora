@@ -1,4 +1,4 @@
-"""Zero-dependency HTTP REST API & static SPA server for Fluxora."""
+"""Fluxora web server: JSON API plus the single-page app, on the Python standard library only."""
 
 from __future__ import annotations
 
@@ -6,181 +6,204 @@ import json
 import mimetypes
 import os
 import re
-from http import HTTPStatus
+import secrets
+import sys
+import time
+from collections.abc import Callable
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from typing import Any
+from urllib.parse import unquote, urlsplit
 
-from fluxora.db import DEFAULT_DB, init_and_seed
+from fluxora.db import DEFAULT_DB, add_user, connect, init_and_seed, init_db
 from fluxora.security import create_token, verify_token
 from fluxora.service import BuildingService, ServiceError
 
-WEB_DIR = Path(__file__).resolve().parent / "web"
+ROOT = Path(__file__).resolve().parent
+WEB_DIR = ROOT / "web"
+MAX_BODY = 64 * 1024
+PLACEHOLDER_SECRET = "replace-with-a-long-random-secret"
+SECURITY_HEADERS = {
+    "Content-Security-Policy": "default-src 'self'; img-src 'self' data:; frame-ancestors 'none'; base-uri 'none'; form-action 'self'",
+    "X-Content-Type-Options": "nosniff",
+    "Referrer-Policy": "same-origin",
+}
 
 
-def create_server(
-    host: str = "127.0.0.1",
-    port: int = 8080,
-    db_path: Path | str = DEFAULT_DB,
-    secret_key: str | None = None,
-) -> ThreadingHTTPServer:
-    init_and_seed(db_path)
-    service = BuildingService(db_path)
-    secret = secret_key or os.getenv("FLUXORA_SECRET_KEY", "dev-local-fluxora-secret-change-in-prod")
+def load_env(path: Path = ROOT / ".env") -> None:
+    """Read KEY=value lines from .env. Real environment variables win."""
+    if not path.is_file():
+        return
+    for line in path.read_text(encoding="utf-8").splitlines():
+        key, eq, value = line.partition("=")
+        if eq and not key.strip().startswith("#"):
+            os.environ.setdefault(key.strip(), value.strip().strip("\"'"))
+
+
+class LoginLimiter:
+    """Slows down password guessing: 8 wrong tries per name and address in 5 minutes."""
+
+    def __init__(self, tries: int = 8, window: float = 300) -> None:
+        self.tries, self.window, self.misses = tries, window, {}
+
+    def blocked(self, key: tuple[str, str]) -> bool:
+        recent = [t for t in self.misses.get(key, []) if time.monotonic() - t < self.window]
+        self.misses[key] = recent
+        if not recent:
+            self.misses.pop(key)
+        return len(recent) >= self.tries
+
+    def miss(self, key: tuple[str, str]) -> None:
+        self.misses.setdefault(key, []).append(time.monotonic())
+
+
+def create_server(host: str = "127.0.0.1", port: int = 8080, db_path: Path | str = DEFAULT_DB, secret_key: str | None = None, demo: bool = True) -> ThreadingHTTPServer:
+    (init_and_seed if demo else init_db)(db_path)
+    svc = BuildingService(db_path)
+    secret = secret_key or secrets.token_hex(32)
+    limiter = LoginLimiter()
+
+    Handler_t = Callable[..., Any]
+    routes: list[tuple[str, re.Pattern[str], int, Handler_t]] = [
+        ("GET", re.compile(r"/api/me"), 200, lambda u, b: u),
+        ("GET", re.compile(r"/api/summary"), 200, lambda u, b: svc.get_summary(u)),
+        ("GET", re.compile(r"/api/units"), 200, lambda u, b: svc.list_units(u)),
+        ("GET", re.compile(r"/api/invoices"), 200, lambda u, b: svc.list_invoices(u)),
+        ("POST", re.compile(r"/api/invoices/(\d{1,15})/pay"), 200, lambda u, b, i: svc.pay_invoice(u, int(i))),
+        ("GET", re.compile(r"/api/tickets"), 200, lambda u, b: svc.list_tickets(u)),
+        ("POST", re.compile(r"/api/tickets"), 201, svc.create_ticket),
+        ("POST", re.compile(r"/api/tickets/(\d{1,15})/status"), 200, lambda u, b, i: svc.update_ticket_status(u, int(i), b)),
+        ("GET", re.compile(r"/api/visitors"), 200, lambda u, b: svc.list_visitors(u)),
+        ("POST", re.compile(r"/api/visitors"), 201, svc.create_visitor_pass),
+        ("POST", re.compile(r"/api/visitors/(\d{1,15})/(checkin|checkout|cancel)"), 200, lambda u, b, i, a: svc.transition_visitor(u, int(i), a)),
+        ("GET", re.compile(r"/api/bookings"), 200, lambda u, b: svc.list_bookings(u)),
+        ("POST", re.compile(r"/api/bookings"), 201, svc.create_booking),
+        ("POST", re.compile(r"/api/bookings/(\d{1,15})/cancel"), 200, lambda u, b, i: svc.cancel_booking(u, int(i))),
+        ("GET", re.compile(r"/api/notices"), 200, lambda u, b: svc.list_notices(u)),
+        ("POST", re.compile(r"/api/notices"), 201, svc.create_notice),
+    ]
 
     class FluxoraHandler(BaseHTTPRequestHandler):
+        protocol_version = "HTTP/1.1"
+        server_version = "Fluxora"
+        sys_version = ""
+
         def log_message(self, format: str, *args: Any) -> None:
-            return  # Keep console/test logs clean
+            return
 
-        def _send_json(self, status: int, data: Any) -> None:
-            body = json.dumps(data).encode("utf-8")
+        def _send(self, status: int, body: bytes, kind: str, cache: str) -> None:
             self.send_response(status)
-            self.send_header("Content-Type", "application/json; charset=utf-8")
-            self.send_header("Content-Length", str(len(body)))
+            for k, v in {"Content-Type": kind, "Content-Length": str(len(body)), "Cache-Control": cache, **SECURITY_HEADERS}.items():
+                self.send_header(k, v)
             self.end_headers()
-            self.wfile.write(body)
+            if self.command != "HEAD":
+                self.wfile.write(body)
 
-        def _read_json(self) -> dict[str, Any]:
-            length = int(self.headers.get("Content-Length", "0"))
-            raw = self.rfile.read(length) if length > 0 else b"{}"
-            return json.loads(raw.decode("utf-8"))
+        def _json(self, status: int, data: Any) -> None:
+            self._send(status, json.dumps(data, ensure_ascii=False).encode(), "application/json; charset=utf-8", "no-store")
 
-        def _current_user(self) -> dict[str, Any] | None:
-            auth = self.headers.get("Authorization", "")
-            if auth.startswith("Bearer "):
-                return verify_token(auth[7:].strip(), secret)
-            return None
-
-        def _serve_static(self, rel_path: str) -> None:
-            clean = "index.html" if rel_path in ("", "/") else rel_path.lstrip("/")
-            target = (WEB_DIR / clean).resolve()
-            if not str(target).startswith(str(WEB_DIR.resolve())) or not target.is_file():
-                target = WEB_DIR / "index.html"
-            mime, _ = mimetypes.guess_type(str(target))
-            data = target.read_bytes()
-            self.send_response(HTTPStatus.OK)
-            self.send_header("Content-Type", f"{mime or 'application/octet-stream'}; charset=utf-8")
-            self.send_header("Content-Length", str(len(data)))
-            self.end_headers()
-            self.wfile.write(data)
-
-        def do_GET(self) -> None:
-            path = self.path.split("?", 1)[0]
-            if not path.startswith("/api/"):
-                self._serve_static(path)
-                return
-
-            routes = {
-                "/api/health": lambda: {"status": "ok"},
-                "/api/summary": service.get_summary,
-                "/api/units": service.list_units,
-                "/api/invoices": service.list_invoices,
-                "/api/tickets": service.list_tickets,
-                "/api/visitors": service.list_visitors,
-                "/api/bookings": service.list_bookings,
-                "/api/notices": service.list_notices,
-            }
-            if path in routes:
-                self._send_json(HTTPStatus.OK, routes[path]())
-                return
-            self._send_json(HTTPStatus.NOT_FOUND, {"error": f"Unknown endpoint: {path}"})
-
-        def do_POST(self) -> None:
-            path = self.path.split("?", 1)[0]
+        def _body(self) -> dict[str, Any]:
             try:
-                body = self._read_json()
+                length = int(self.headers.get("Content-Length") or 0)
+            except ValueError:
+                raise ServiceError("Bad Content-Length header.") from None
+            if length < 0 or length > MAX_BODY:
+                self.close_connection = True  # the unread body must not be parsed as the next request
+                raise ServiceError("The request is too large.", 413)
+            raw = self.rfile.read(length) if length else b"{}"
+            try:
+                data = json.loads(raw)
+            except ValueError:
+                raise ServiceError("The request is not valid JSON.") from None
+            if not isinstance(data, dict):
+                raise ServiceError("The request must be a JSON object.")
+            return data
 
-                if path == "/api/auth/login":
-                    user = service.authenticate(body.get("username", ""), body.get("password", ""))
+        def _login(self, body: dict[str, Any]) -> None:
+            key = (str(body.get("username", "")).strip().lower()[:60], self.client_address[0])
+            if limiter.blocked(key):
+                raise ServiceError("Too many wrong passwords. Try again in five minutes.", 429)
+            user = svc.authenticate(body.get("username"), body.get("password"))
+            if not user:
+                limiter.miss(key)
+                raise ServiceError("Wrong username or password.", 401)
+            self._json(200, {"token": create_token({"uid": user["user_id"]}, secret), "user": user})
+
+        def _api(self, path: str) -> None:
+            body = self._body() if self.command == "POST" else {}
+            if path == "/api/health" and self.command in ("GET", "HEAD"):
+                return self._json(200, {"status": "ok", "demo": demo})
+            if path == "/api/auth/login" and self.command == "POST":
+                return self._login(body)
+            hits = [(m, rx.fullmatch(path), code, fn) for m, rx, code, fn in routes]
+            hits = [h for h in hits if h[1]]
+            if not hits:
+                raise ServiceError("Not found.", 404)
+            for method, match, code, fn in hits:
+                if method == ("GET" if self.command == "HEAD" else self.command):
+                    scheme, _, token = self.headers.get("Authorization", "").partition(" ")
+                    claims = verify_token(token.strip(), secret) if scheme.lower() == "bearer" else None
+                    user = svc.user(claims.get("uid")) if claims else None
                     if not user:
-                        self._send_json(HTTPStatus.UNAUTHORIZED, {"error": "Invalid username or password."})
-                        return
-                    token = create_token(user, secret)
-                    self._send_json(HTTPStatus.OK, {"token": token, "user": user})
-                    return
+                        raise ServiceError("Sign in first.", 401)
+                    return self._json(code, fn(user, body, *match.groups()))
+            raise ServiceError("Method not allowed.", 405)
 
-                user = self._current_user()
-                actor_name = user["full_name"] if user else "Demo Guest"
+        def _static(self, path: str) -> None:
+            rel = unquote(path).lstrip("/") or "index.html"
+            target = (WEB_DIR / rel).resolve()
+            if not target.is_relative_to(WEB_DIR) or not target.is_file():
+                return self._send(404, b"Not found", "text/plain; charset=utf-8", "no-store")
+            kind = mimetypes.guess_type(target.name)[0] or "application/octet-stream"
+            if kind.startswith("text/") or kind in ("application/javascript", "application/json", "image/svg+xml"):
+                kind += "; charset=utf-8"
+            self._send(200, target.read_bytes(), kind, "no-cache")
 
-                if m := re.fullmatch(r"/api/invoices/(\d+)/pay", path):
-                    self._send_json(HTTPStatus.OK, service.pay_invoice(int(m.group(1))))
-                    return
-
-                if path == "/api/tickets":
-                    ticket = service.create_ticket(
-                        body.get("unit_code", "A-101"),
-                        body.get("category", "OTHER"),
-                        body.get("priority", "MEDIUM"),
-                        body.get("title", ""),
-                        body.get("description", ""),
-                        user["username"] if user else "resident",
-                    )
-                    self._send_json(HTTPStatus.CREATED, ticket)
-                    return
-
-                if m := re.fullmatch(r"/api/tickets/(\d+)/status", path):
-                    ticket = service.update_ticket_status(
-                        int(m.group(1)),
-                        body.get("status", "IN_PROGRESS"),
-                        body.get("assigned_to"),
-                    )
-                    self._send_json(HTTPStatus.OK, ticket)
-                    return
-
-                if path == "/api/visitors":
-                    vpass = service.create_visitor_pass(
-                        body.get("unit_code", "A-101"),
-                        body.get("visitor_name", ""),
-                        body.get("purpose", "Guest Visit"),
-                        body.get("expected_date", "2026-12-30"),
-                    )
-                    self._send_json(HTTPStatus.CREATED, vpass)
-                    return
-
-                if m := re.fullmatch(r"/api/visitors/(\d+)/(checkin|checkout)", path):
-                    self._send_json(HTTPStatus.OK, service.transition_visitor(int(m.group(1)), m.group(2)))
-                    return
-
-                if path == "/api/bookings":
-                    booking = service.create_booking(
-                        body.get("facility_name", "ROOFTOP_HALL"),
-                        body.get("unit_code", "A-101"),
-                        body.get("booked_date", "2027-01-05"),
-                        body.get("time_slot", "EVENING"),
-                    )
-                    self._send_json(HTTPStatus.CREATED, booking)
-                    return
-
-                if path == "/api/notices":
-                    notice = service.create_notice(
-                        body.get("title", ""),
-                        body.get("body", ""),
-                        body.get("audience", "ALL"),
-                        actor_name,
-                        bool(body.get("pinned", False)),
-                    )
-                    self._send_json(HTTPStatus.CREATED, notice)
-                    return
-
-                self._send_json(HTTPStatus.NOT_FOUND, {"error": f"Unknown endpoint: {path}"})
+        def _handle(self) -> None:
+            path = urlsplit(self.path).path
+            try:
+                if path.startswith("/api/"):
+                    self._api(path)
+                elif self.command in ("GET", "HEAD"):
+                    self._static(path)
+                else:
+                    raise ServiceError("Method not allowed.", 405)
             except ServiceError as exc:
-                self._send_json(HTTPStatus.BAD_REQUEST, {"error": str(exc)})
-            except json.JSONDecodeError:
-                self._send_json(HTTPStatus.BAD_REQUEST, {"error": "Malformed JSON payload."})
+                self._json(exc.status, {"error": str(exc)})
+            except (BrokenPipeError, ConnectionResetError):
+                self.close_connection = True
+            except Exception as exc:  # never drop the connection without an answer
+                print(f"{self.command} {path} failed: {exc!r}", file=sys.stderr)
+                self._json(500, {"error": "Something went wrong on the server."})
 
-    return ThreadingHTTPServer((host, port), FluxoraHandler)
+        do_GET = do_HEAD = do_POST = do_PUT = do_PATCH = do_DELETE = _handle
+
+    server = ThreadingHTTPServer((host, port), FluxoraHandler)
+    server.daemon_threads = True
+    return server
 
 
 def main() -> None:
-    host = os.getenv("FLUXORA_HOST", "127.0.0.1")
-    port = int(os.getenv("FLUXORA_PORT", "8080"))
-    db_path = os.getenv("FLUXORA_DB_PATH", str(DEFAULT_DB))
-    server = create_server(host, port, db_path)
-    print(f"Fluxora running at http://{host}:{port}  (DB: {db_path})")
+    load_env()
+    host, port = os.getenv("FLUXORA_HOST", "127.0.0.1"), int(os.getenv("PORT") or os.getenv("FLUXORA_PORT") or "8080")
+    db_path = os.getenv("FLUXORA_DB_PATH") or str(DEFAULT_DB)
+    demo = os.getenv("FLUXORA_DEMO", "1") != "0"
+    secret = os.getenv("FLUXORA_SECRET_KEY", "")
+    if secret in ("", PLACEHOLDER_SECRET):
+        secret = ""
+        print("FLUXORA_SECRET_KEY is not set: using a random key, so everyone signs in again after a restart.")
+    server = create_server(host, port, db_path, secret, demo)
+    if not demo:
+        with connect(db_path) as conn:
+            if not conn.execute("SELECT 1 FROM users").fetchone():
+                password = os.getenv("FLUXORA_ADMIN_PASSWORD") or secrets.token_urlsafe(12)
+                add_user(conn, "admin", password, "Building admin", "ADMIN")
+                print("Created the user 'admin'" + ("." if os.getenv("FLUXORA_ADMIN_PASSWORD") else f" with password {password} (shown once)."))
+    print(f"Fluxora is running at http://{host}:{server.server_address[1]}  (database: {db_path})")
     try:
         server.serve_forever()
     except KeyboardInterrupt:
-        print("\nShutting down Fluxora.")
+        print("\nStopped.")
     finally:
         server.server_close()
 
