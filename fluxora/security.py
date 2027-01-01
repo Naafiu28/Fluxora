@@ -10,7 +10,7 @@ import os
 import time
 from typing import Any
 
-_ITERATIONS = 100_000
+_ITERATIONS = 600_000  # OWASP minimum for PBKDF2-SHA256. Stored in each hash, so old ones still verify.
 
 
 def hash_password(plain_text: str) -> str:

@@ -9,17 +9,6 @@ CREATE DATABASE IF NOT EXISTS fluxora
 
 USE fluxora;
 
-CREATE TABLE IF NOT EXISTS users (
-    user_id       INT AUTO_INCREMENT PRIMARY KEY,
-    username      VARCHAR(60) NOT NULL UNIQUE,
-    full_name     VARCHAR(120) NOT NULL,
-    email         VARCHAR(160) NOT NULL UNIQUE,
-    role          ENUM('ADMIN', 'COMMITTEE', 'RESIDENT', 'GUARD', 'STAFF') NOT NULL,
-    unit_code     VARCHAR(16) NULL,
-    password_hash VARCHAR(255) NOT NULL,
-    created_at    TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
-) ENGINE=InnoDB;
-
 CREATE TABLE IF NOT EXISTS units (
     unit_id       INT AUTO_INCREMENT PRIMARY KEY,
     unit_code     VARCHAR(16) NOT NULL UNIQUE,
@@ -29,6 +18,18 @@ CREATE TABLE IF NOT EXISTS units (
     occupancy     ENUM('OCCUPIED', 'VACANT', 'MAINTENANCE') NOT NULL,
     resident_name VARCHAR(120) NOT NULL DEFAULT '',
     parking_slot  VARCHAR(24) NOT NULL DEFAULT ''
+) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS users (
+    user_id       INT AUTO_INCREMENT PRIMARY KEY,
+    username      VARCHAR(60) NOT NULL UNIQUE,
+    full_name     VARCHAR(120) NOT NULL,
+    email         VARCHAR(160) NOT NULL UNIQUE,
+    role          ENUM('ADMIN', 'COMMITTEE', 'RESIDENT', 'GUARD', 'STAFF') NOT NULL,
+    unit_code     VARCHAR(16) NULL,
+    password_hash VARCHAR(255) NOT NULL,
+    created_at    TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT fk_users_unit FOREIGN KEY (unit_code) REFERENCES units(unit_code) ON DELETE SET NULL
 ) ENGINE=InnoDB;
 
 CREATE TABLE IF NOT EXISTS invoices (
@@ -52,7 +53,7 @@ CREATE TABLE IF NOT EXISTS maintenance_tickets (
     title         VARCHAR(160) NOT NULL,
     description   TEXT NOT NULL,
     status        ENUM('OPEN', 'IN_PROGRESS', 'RESOLVED', 'CLOSED') NOT NULL DEFAULT 'OPEN',
-    assigned_to   VARCHAR(80) NOT NULL DEFAULT 'Unassigned',
+    assigned_to   VARCHAR(120) NOT NULL DEFAULT '',
     created_by    VARCHAR(80) NOT NULL,
     created_at    TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
     updated_at    TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
@@ -80,7 +81,9 @@ CREATE TABLE IF NOT EXISTS facility_bookings (
     time_slot     ENUM('MORNING', 'AFTERNOON', 'EVENING') NOT NULL,
     status        ENUM('CONFIRMED', 'CANCELLED') NOT NULL DEFAULT 'CONFIRMED',
     created_at    TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    UNIQUE KEY uq_booking_slot (facility_name, booked_date, time_slot),
+    -- NULL once cancelled, and MySQL allows many NULLs in a unique key, so the slot opens up again.
+    live_slot     VARCHAR(64) GENERATED ALWAYS AS (IF(status = 'CONFIRMED', CONCAT_WS('|', facility_name, booked_date, time_slot), NULL)) STORED,
+    UNIQUE KEY uq_booking_live (live_slot),
     CONSTRAINT fk_bookings_unit FOREIGN KEY (unit_code) REFERENCES units(unit_code) ON DELETE CASCADE
 ) ENGINE=InnoDB;
 
