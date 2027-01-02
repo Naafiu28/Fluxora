@@ -6,6 +6,18 @@ on:
 permissions:
   contents: read
 jobs:
+  style:
+    name: Style, to the standard in pyproject.toml
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.13" }
+      # Pinned on purpose. An unpinned linter turns a green build red the day
+      # it ships a new rule, with nothing in this repository having changed.
+      - run: python -m pip install ruff==0.17.8
+      - run: ruff check .
+
   test:
     runs-on: ubuntu-latest
     strategy:
@@ -16,9 +28,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: ${{ matrix.python }}
-      - run: python -m pip install pytest ruff
-      - name: Style, to the standard written in pyproject.toml
-        run: ruff check .
+      - run: python -m pip install pytest
       - name: Server
         run: python -W error::ResourceWarning -m pytest -q
       - name: Browser demo obeys the same contract
