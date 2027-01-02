@@ -301,5 +301,8 @@ class BuildingService:
         title, text = _text(body, "title", "Title", 120), _text(body, "body", "Message", 2000)
         audience = _choice(body, "audience", "Audience", AUDIENCES, "ALL")
         with connect(self.db_path) as conn:
-            cur = conn.execute("INSERT INTO notices (title, body, audience, pinned, author_name) VALUES (?, ?, ?, ?, ?)", (title, text, audience, int(body.get("pinned") is True), user["full_name"]))
+            cur = conn.execute(
+                "INSERT INTO notices (title, body, audience, pinned, author_name) VALUES (?, ?, ?, ?, ?)",
+                (title, text, audience, int(body.get("pinned") is True), user["full_name"])
+            )
             return dict(conn.execute("SELECT * FROM notices WHERE notice_id = ?", (cur.lastrowid,)).fetchone())

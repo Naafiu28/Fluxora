@@ -16,7 +16,9 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: ${{ matrix.python }}
-      - run: python -m pip install pytest
+      - run: python -m pip install pytest ruff
+      - name: Style, to the standard written in pyproject.toml
+        run: ruff check .
       - name: Server
         run: python -W error::ResourceWarning -m pytest -q
       - name: Browser demo obeys the same contract
