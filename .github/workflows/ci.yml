@@ -44,6 +44,21 @@ jobs:
         options: --health-cmd "mysqladmin ping -pci" --health-interval 5s --health-retries 20
     steps:
       - uses: actions/checkout@v4
+      # `mysqladmin ping` answers while the server is still finishing its first
+      # start, so the health check alone is not enough: the first real client
+      # connection can be dropped with "reading initial communication packet".
+      # Wait for a query to actually succeed.
+      - name: Wait for MySQL to take a real connection
+        run: |
+          for i in $(seq 1 40); do
+            if mysql -h 127.0.0.1 -uroot -pci -e 'SELECT 1' > /dev/null 2>&1; then
+              echo "MySQL answered a query after ${i}s"
+              exit 0
+            fi
+            sleep 1
+          done
+          echo "MySQL never accepted a connection"
+          exit 1
       - name: The MySQL schema loads, and a cancelled slot can be booked again
         run: |
           db() { mysql -h 127.0.0.1 -uroot -pci "$@"; }
