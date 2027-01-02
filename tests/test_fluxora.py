@@ -128,10 +128,38 @@ def test_old_databases_are_upgraded(tmp_path: Path) -> None:
     db = sqlite3.connect(path)
     db.executescript(
         """
-        CREATE TABLE units (unit_id INTEGER PRIMARY KEY, unit_code TEXT NOT NULL UNIQUE, floor_no INT, area_sqft INT, monthly_fee REAL, occupancy TEXT, resident_name TEXT, parking_slot TEXT);
+        CREATE TABLE units (
+            unit_id INTEGER PRIMARY KEY,
+            unit_code TEXT NOT NULL UNIQUE,
+            floor_no INT,
+            area_sqft INT,
+            monthly_fee REAL,
+            occupancy TEXT,
+            resident_name TEXT,
+            parking_slot TEXT
+        );
         CREATE TABLE invoices (invoice_id INTEGER PRIMARY KEY, unit_code TEXT, billing_month TEXT, category TEXT, amount REAL, status TEXT, due_date TEXT, paid_at TEXT);
-        CREATE TABLE visitor_passes (pass_id INTEGER PRIMARY KEY, pass_code TEXT UNIQUE, unit_code TEXT, visitor_name TEXT, purpose TEXT, expected_date TEXT, status TEXT, checked_in_at TEXT, checked_out_at TEXT);
-        CREATE TABLE facility_bookings (booking_id INTEGER PRIMARY KEY, facility_name TEXT, unit_code TEXT, booked_date TEXT, time_slot TEXT, status TEXT, created_at TEXT, UNIQUE (facility_name, booked_date, time_slot));
+        CREATE TABLE visitor_passes (
+            pass_id INTEGER PRIMARY KEY,
+            pass_code TEXT UNIQUE,
+            unit_code TEXT,
+            visitor_name TEXT,
+            purpose TEXT,
+            expected_date TEXT,
+            status TEXT,
+            checked_in_at TEXT,
+            checked_out_at TEXT
+        );
+        CREATE TABLE facility_bookings (
+            booking_id INTEGER PRIMARY KEY,
+            facility_name TEXT,
+            unit_code TEXT,
+            booked_date TEXT,
+            time_slot TEXT,
+            status TEXT,
+            created_at TEXT,
+            UNIQUE (facility_name, booked_date, time_slot)
+        );
         INSERT INTO units VALUES (1, 'A-101', 1, 1, 1, 'OCCUPIED', '', '');
         INSERT INTO visitor_passes (pass_code, unit_code, visitor_name, purpose, expected_date, status) VALUES ('NL-1042', 'A-101', 'a', 'b', '2026-12-29', 'EXPECTED');
         INSERT INTO facility_bookings VALUES (1, 'GYM', 'A-101', '2027-02-01', 'EVENING', 'CANCELLED', 'now');

@@ -172,7 +172,10 @@ def create_server(host: str = "127.0.0.1", port: int = 8080, db_path: Path | str
                 self._json(exc.status, {"error": str(exc)})
             except (BrokenPipeError, ConnectionResetError):
                 self.close_connection = True
-            except Exception as exc:  # never drop the connection without an answer
+            # A request handler of last resort: anything that reaches here has
+            # to become a 500, because dropping the connection would leave the
+            # browser hanging. This is the one place a bare catch is right.
+            except Exception as exc:
                 print(f"{self.command} {path} failed: {exc!r}", file=sys.stderr)
                 self._json(500, {"error": "Something went wrong on the server."})
 

@@ -1,0 +1,14 @@
+# The same lint standard the other Python projects in this account use, so one
+# rule set applies everywhere rather than whichever one happens to be installed
+# on the machine running the check.
+[tool.ruff]
+line-length = 190
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "UP", "B", "C4", "SIM", "RUF"]
+ignore = ["RUF001", "RUF002", "RUF003", "RUF012"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+addopts = "-q"

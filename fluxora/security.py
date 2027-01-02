@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import base64
+import binascii
 import hashlib
 import hmac
 import json
@@ -30,7 +31,10 @@ def verify_password(plain_text: str, stored_hash: str) -> bool:
         expected = base64.b64decode(dig_b64)
         actual = hashlib.pbkdf2_hmac("sha256", plain_text.encode("utf-8"), salt, int(iters))
         return hmac.compare_digest(actual, expected)
-    except Exception:
+    # A stored hash in the wrong shape means "no", not a crash. Listing the
+    # exceptions rather than catching everything keeps a real bug in the
+    # hashing itself visible instead of silently reading as a wrong password.
+    except (ValueError, TypeError, binascii.Error):
         return False
 
 
@@ -58,5 +62,7 @@ def verify_token(token: str, secret: str) -> dict[str, Any] | None:
         if int(data.get("exp", 0)) < int(time.time()):
             return None
         return data
-    except Exception:
+    # Same here: a token that is not valid base64, not JSON, or missing its
+    # parts is simply not a token.
+    except (ValueError, TypeError, KeyError, binascii.Error, UnicodeDecodeError):
         return None
